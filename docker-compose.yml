@@ -1,0 +1,64 @@
+services:
+
+  # LAYANAN DATABASE (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: app_db
+    # Menggunakan port yang berbeda agar tidak bentrok dengan instalasi lokal
+    ports:
+      - "3306:3306" 
+    environment:
+      MYSQL_ROOT_PASSWORD: 
+      MYSQL_DATABASE: wms
+      MYSQL_USER: user
+      MYSQL_PASSWORD: secret
+    volumes:
+      # Menyimpan data persisten
+      - dbdata:/var/lib/mysql
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # LAYANAN BACKEND (PHP-FPM)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: app_php
+    volumes:
+      # Mounting source code dari folder 'src' ke /var/www/html di dalam container
+      - ./src:/var/www/html
+    # Menjalankan composer install dan npm install saat container pertama kali dibuat
+    # PERHATIAN: Hapus baris ini setelah instalasi pertama selesai
+    # command: bash -c "composer install --no-interaction && npm install && npm run build && php-fpm"
+    networks:
+      - app-network
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  # LAYANAN WEB SERVER (Nginx)
+  nginx:
+    image: nginx:stable-alpine
+    container_name: app_nginx
+    ports:
+      - "8080:80" # Akses aplikasi melalui http://localhost:8080
+    volumes:
+      # Mounting source code Laravel
+      - ./src:/var/www/html
+      # Menggunakan file konfigurasi Nginx kustom
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - app-network
+    depends_on:
+      - app
+    restart: unless-stopped
+
+# Volume untuk menyimpan data MySQL secara persisten
+volumes:
+  dbdata:
+
+# Mendefinisikan jaringan internal agar container dapat berkomunikasi
+networks:
+  app-network:
+    driver: bridge

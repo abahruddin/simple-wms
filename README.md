@@ -1,3 +1,124 @@
+# Project Docker — Petunjuk Menjalankan
+
+Panduan ini menjelaskan langkah cepat untuk menjalankan proyek ini menggunakan Docker di lingkungan pengembangan (Windows PowerShell). Isi meliputi: cloning repository, menjalankan container dengan Docker Compose, perintah Laravel (artisan), build aset frontend, seeding database, dan pengecekan/penyelesaian masalah umum.
+
+## Prasyarat
+
+- Git
+- Docker Desktop (dengan Docker Engine dan Docker Compose)
+- (Opsional) Node.js & npm/yarn jika ingin membangun frontend secara lokal
+
+Pastikan Docker Desktop berjalan dan Anda sudah login jika diperlukan.
+
+## 1 — Clone repository
+
+```powershell
+git clone https://github.com/abahruddin/simple-wms.git
+cd simple-wms
+```
+
+Contoh:
+
+```powershell
+git clone https://github.com/abahruddin/simple-wms.git
+cd simple-wms
+```
+
+## 2 — File environment
+
+Buat salinan `.env`:
+
+```powershell
+cp .env.example .env
+```
+
+Catatan: Sesuaikan database, mail, atau kredensial lain pada `.env` jika perlu.
+
+## 3 — Menjalankan Docker (development)
+
+Gunakan Docker Compose untuk membangun dan menjalankan container. Di PowerShell gunakan perintah:
+
+```powershell
+docker compose up -d --build
+```
+
+atau jika sistem Anda masih memakai `docker-compose` binary:
+
+```powershell
+docker-compose up -d --build
+```
+
+Perintah di atas akan membangun image dan menjalankan service yang didefinisikan di `docker-compose.yml`.
+
+Periksa container yang berjalan:
+
+```powershell
+docker ps
+```
+
+## 4 — Menjalankan perintah Artisan / Composer di dalam container
+
+Untuk menjalankan perintah Laravel dari host, masuk ke shell container service aplikasi (ganti `<service>` sesuai nama service di `docker-compose.yml`, seringnya `app` atau `php`):
+
+```powershell
+docker compose exec app sh
+# atau bila menggunakan bash
+docker compose exec app bash
+```
+
+Contoh perintah yang umum dijalankan di dalam container:
+
+```powershell
+# generate app key
+php artisan key:generate
+
+# jalankan migrasi dan seed data
+php artisan migrate --seed
+
+```
+
+Jika Anda tak ingin masuk ke shell, panggil langsung lewat docker compose exec:
+
+```powershell
+docker compose exec app php artisan migrate --seed
+```
+
+## 5 — Membangun & menjalankan frontend
+
+```powershell
+docker compose exec node sh -c "npm install && npm run dev"
+```
+
+Jika Anda membangun frontend secara lokal:
+
+```powershell
+cd src
+npm install
+npm run dev
+```
+
+Pastikan port yang dipakai Vite / dev server terekspos oleh Docker jika dijalankan di container.
+
+## 6 — Shutdown dan membersihkan
+
+Matikan container (tetap menyimpan volume):
+
+```powershell
+docker compose down
+```
+
+Untuk menghapus container, network, dan volume yang diciptakan oleh compose (HATI-HATI: akan menghapus data di volume):
+
+```powershell
+docker compose down -v --rmi local
+```
+
+## 7 — Troubleshooting umum
+
+- Jika container tidak mau jalan: jalankan `docker compose logs` atau `docker compose logs <service>` untuk melihat error.
+- Jika migration gagal karena koneksi database: periksa env DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD dan pastikan service database di compose sudah mulai (cek `docker ps`).
+- Jika port konflik: periksa port yang dipetakan di `docker-compose.yml` dan ubah bila perlu.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
